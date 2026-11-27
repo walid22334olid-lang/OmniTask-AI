@@ -1,0 +1,409 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account, credits balance, and subscription plan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "companyName": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "planId": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "creditsBalance": { "type": "integer" },
+        "creditsUsed": { "type": "integer" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "subscriptionStatus": { "type": "string", "enum": ["FREE", "PENDING_WEBHOOK", "ACTIVE", "TRIALING", "PAST_DUE", "CANCELED", "UNPAID"] },
+        "stripeCustomerId": { "type": "string" },
+        "stripeSubscriptionId": { "type": "string" },
+        "lastWebhookEventId": { "type": "string" },
+        "subscriptionPeriodEndEpochSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "planId", "creditsBalance", "creditsUsed", "role", "createdAt", "updatedAt"]
+    },
+    "AgentTask": {
+      "title": "AgentTask",
+      "description": "Autonomous AI Agent execution task and pipeline stages",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "detectedTool": { "type": "string", "enum": ["WEBSITE", "STORE", "IMAGE", "WRITING", "CODING", "FILE_ANALYSIS", "SEO", "RESEARCH", "GENERAL"] },
+        "status": { "type": "string", "enum": ["PLANNING", "EXECUTING", "REVIEWING", "TESTING", "COMPLETED", "FAILED"] },
+        "currentStage": { "type": "integer" },
+        "stageLogs": { "type": "array" },
+        "planSummary": { "type": "string" },
+        "resultSummary": { "type": "string" },
+        "resultContent": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "creditsCost": { "type": "integer" },
+        "projectId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "detectedTool", "status", "currentStage", "planSummary", "resultSummary", "resultContent", "creditsCost", "createdAt", "updatedAt"]
+    },
+    "ProjectItem": {
+      "title": "ProjectItem",
+      "description": "User workspace project grouping generated outputs",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["WEBSITE", "STORE", "IMAGE", "WRITING", "CODING", "FILE_ANALYSIS"] },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PUBLISHED", "ARCHIVED"] },
+        "linkedResourceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "type", "description", "status", "createdAt", "updatedAt"]
+    },
+    "WebsiteProject": {
+      "title": "WebsiteProject",
+      "description": "AI-generated full website with SEO, Sitemap, Robots, Schema, OpenGraph, and publish state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "tagline": { "type": "string" },
+        "htmlContent": { "type": "string" },
+        "seoTitle": { "type": "string" },
+        "seoDescription": { "type": "string" },
+        "seoKeywords": { "type": "string" },
+        "ogTitle": { "type": "string" },
+        "ogDescription": { "type": "string" },
+        "sitemapXml": { "type": "string" },
+        "robotsTxt": { "type": "string" },
+        "schemaJsonLd": { "type": "string" },
+        "faqContent": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED"] },
+        "publicUrl": { "type": "string" },
+        "version": { "type": "integer" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "slug", "tagline", "htmlContent", "seoTitle", "seoDescription", "seoKeywords", "ogTitle", "ogDescription", "sitemapXml", "robotsTxt", "schemaJsonLd", "faqContent", "status", "publicUrl", "version", "createdAt", "updatedAt"]
+    },
+    "PublishedSite": {
+      "title": "PublishedSite",
+      "description": "Publicly accessible live published website record keyed by slug",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "websiteId": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "htmlContent": { "type": "string" },
+        "seoTitle": { "type": "string" },
+        "seoDescription": { "type": "string" },
+        "publicUrl": { "type": "string" },
+        "live": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "websiteId", "name", "slug", "htmlContent", "seoTitle", "seoDescription", "publicUrl", "live", "version", "publishedAt", "updatedAt"]
+    },
+    "StoreProject": {
+      "title": "StoreProject",
+      "description": "E-commerce store with products, categories, cart, orders, and payment configuration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "currency": { "type": "string" },
+        "description": { "type": "string" },
+        "paymentGateway": { "type": "string", "enum": ["STRIPE", "MOYASAR", "HYPERPAY", "COD", "UNCONFIGURED"] },
+        "paymentWebhookConfigured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "slug", "currency", "description", "paymentGateway", "paymentWebhookConfigured", "status", "createdAt", "updatedAt"]
+    },
+    "StoreProduct": {
+      "title": "StoreProduct",
+      "description": "Product item inside a store",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "stock": { "type": "integer" },
+        "sku": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "name", "category", "description", "price", "stock", "sku", "active", "createdAt", "updatedAt"]
+    },
+    "StoreOrder": {
+      "title": "StoreOrder",
+      "description": "Customer order inside a store",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "itemsSummary": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "COD_PENDING", "FAILED"] },
+        "orderStatus": { "type": "string", "enum": ["NEW", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"] },
+        "paymentReference": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "customerName", "customerEmail", "customerPhone", "totalAmount", "itemsSummary", "paymentStatus", "orderStatus", "paymentReference", "createdAt", "updatedAt"]
+    },
+    "GeneratedImageRecord": {
+      "title": "GeneratedImageRecord",
+      "description": "AI image generation and editing record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "operationType": { "type": "string", "enum": ["GENERATE", "EDIT", "REMOVE_BG", "ENHANCE"] },
+        "aspectRatio": { "type": "string" },
+        "localFilePath": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED"] },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "operationType", "aspectRatio", "localFilePath", "status", "createdAt", "updatedAt"]
+    },
+    "AnalyzedFileRecord": {
+      "title": "AnalyzedFileRecord",
+      "description": "Uploaded file and AI analysis insights",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "analysisSummary": { "type": "string" },
+        "extractedInsights": { "type": "string" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "fileType", "fileSizeBytes", "analysisSummary", "extractedInsights", "status", "createdAt", "updatedAt"]
+    },
+    "DomainRecord": {
+      "title": "DomainRecord",
+      "description": "Domain lookup, custom DNS verification, SSL status, and registrar adapter record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "domainName": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "REGISTERED", "DNS_ACTIVE", "UNKNOWN", "ERROR"] },
+        "dnsVerified": { "type": "boolean" },
+        "sslStatus": { "type": "string", "enum": ["NONE", "PENDING_DNS", "ACTIVE_HTTPS"] },
+        "linkedWebsiteId": { "type": "string" },
+        "linkedSlug": { "type": "string" },
+        "cnameTarget": { "type": "string" },
+        "txtVerification": { "type": "string" },
+        "registrarStatus": { "type": "string", "enum": ["API_NOT_CONNECTED", "READY_FOR_REGISTRAR", "REGISTERED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "domainName", "availabilityStatus", "dnsVerified", "sslStatus", "cnameTarget", "txtVerification", "registrarStatus", "createdAt", "updatedAt"]
+    },
+    "UsageLog": {
+      "title": "UsageLog",
+      "description": "Credits consumption and AI model usage audit entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actionType": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "creditsDelta": { "type": "integer" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actionType", "modelUsed", "creditsDelta", "description", "createdAt"]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Immutable credit ledger entry tracking debits, Stripe top-ups, and admin adjustments",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "delta": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "operationType": { "type": "string" },
+        "reason": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["USER", "ADMIN", "STRIPE_WEBHOOK", "SYSTEM"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "delta", "balanceAfter", "operationType", "reason", "actorRole", "createdAt"]
+    },
+    "BillingInvoice": {
+      "title": "BillingInvoice",
+      "description": "Subscription checkout and webhook-verified invoice",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "planId": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "planName": { "type": "string" },
+        "amountUsd": { "type": "number" },
+        "paymentProvider": { "type": "string", "enum": ["STRIPE", "CUSTOM_GATEWAY"] },
+        "checkoutSessionId": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "FAILED", "CANCELLED"] },
+        "webhookVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planId", "planName", "amountUsd", "paymentProvider", "checkoutSessionId", "paymentStatus", "webhookVerified", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Admin-configurable SaaS pricing plan",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "enum": ["free", "starter", "pro", "business"] },
+        "name": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "priceMonthlyUsd": { "type": "number" },
+        "monthlyCredits": { "type": "integer" },
+        "features": { "type": "array" },
+        "popular": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "nameAr", "priceMonthlyUsd", "monthlyCredits", "features", "popular", "active", "sortOrder", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Platform global configuration managed by admins",
+      "type": "object",
+      "properties": {
+        "platformDomain": { "type": "string" },
+        "defaultFreeCredits": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "stripeCheckoutBaseUrl": { "type": "string" },
+        "paymentWebhookVerifyUrl": { "type": "string" },
+        "domainRegistrarApiUrl": { "type": "string" },
+        "jwtAuthBackendUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platformDomain", "defaultFreeCredits", "maintenanceMode", "stripeCheckoutBaseUrl", "paymentWebhookVerifyUrl", "domainRegistrarApiUrl", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "User support ticket managed by admins",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Admin role assignment document",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, plan, and credits balance"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AgentTask" },
+      "description": "AI agent task history and progress"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectItem" },
+      "description": "User workspace projects"
+    },
+    "/users/{userId}/websites/{websiteId}": {
+      "schema": { "$ref": "#/entities/WebsiteProject" },
+      "description": "AI-generated websites with SEO artifacts"
+    },
+    "/published_sites/{slug}": {
+      "schema": { "$ref": "#/entities/PublishedSite" },
+      "description": "Live published websites accessible by slug"
+    },
+    "/users/{userId}/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreProject" },
+      "description": "User e-commerce stores"
+    },
+    "/users/{userId}/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/StoreProduct" },
+      "description": "Products belonging to a store"
+    },
+    "/users/{userId}/stores/{storeId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/StoreOrder" },
+      "description": "Orders belonging to a store"
+    },
+    "/users/{userId}/images/{imageId}": {
+      "schema": { "$ref": "#/entities/GeneratedImageRecord" },
+      "description": "Generated and edited image records"
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/AnalyzedFileRecord" },
+      "description": "Analyzed file records"
+    },
+    "/users/{userId}/domains/{domainId}": {
+      "schema": { "$ref": "#/entities/DomainRecord" },
+      "description": "Custom domain verification records"
+    },
+    "/users/{userId}/usage_logs/{logId}": {
+      "schema": { "$ref": "#/entities/UsageLog" },
+      "description": "Credits consumption audit logs"
+    },
+    "/users/{userId}/credit_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CreditTransaction" },
+      "description": "Immutable credit ledger transactions"
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/BillingInvoice" },
+      "description": "Subscription invoices and payment verification state"
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "SaaS subscription plans editable by admins"
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global platform configuration"
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support tickets"
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role directory"
+    }
+  }
+}

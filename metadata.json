@@ -1,0 +1,6 @@
+{
+  "name": "إنجاز AI",
+  "description": "منصة ذكاء اصطناعي متكاملة لإنجاز المهام وبناء المواقع والمتاجر وتوليد الصور والبرمجة وتحليل الملفات",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إنجاز AI — منصة الذكاء الاصطناعي المتكاملة</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="/assets/brand-logo.jpg" class="brand-logo-img" alt="شعار إنجاز AI" />
+        <div>
+          <div class="brand-title">إنجاز AI</div>
+          <div class="brand-sub">منصة ويب بالذكاء الاصطناعي</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="التنقل الرئيسي">
+        <button class="nav-btn active" data-tab="home" type="button">🏠 الرئيسية والصور</button>
+        <button class="nav-btn" data-tab="workspace" type="button">✨ أنجز مهمة</button>
+        <button class="nav-btn" data-tab="images" type="button">🎨 إنشاء وتعديل الصور</button>
+        <button class="nav-btn" data-tab="stores" type="button">🛒 المتاجر الإلكترونية</button>
+        <button class="nav-btn" data-tab="files" type="button">📄 تحليل الملفات</button>
+        <button class="nav-btn" data-tab="sites" type="button">🌐 المواقع المنشورة</button>
+        <button class="nav-btn" data-tab="domains" type="button">🌍 الدومينات وSSL</button>
+        <button class="nav-btn" data-tab="billing" type="button">💳 الرصيد والاشتراك</button>
+        <button class="nav-btn hidden" id="nav-admin-btn" data-tab="admin" type="button">🛡️ لوحة الإدارة</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="credit-card">
+          <div class="credit-label">الرصيد المتاح</div>
+          <div class="credit-value" id="sidebar-credits">—</div>
+          <div class="plan-pill" id="sidebar-plan">غير مسجل</div>
+        </div>
+        <button class="btn btn-outline full-width" id="auth-action-btn" type="button">تسجيل الدخول</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menu-toggle" type="button" aria-label="القائمة">☰</button>
+        <div class="topbar-status">
+          <span class="status-dot" id="ai-status-dot"></span>
+          <span id="ai-status-text">جاري فحص حالة الخادم...</span>
+        </div>
+        <div class="user-chip" id="user-chip">زائر</div>
+      </header>
+
+      <div class="alert hidden" id="global-alert" role="alert"></div>
+
+      <main class="content">
+        <!-- HOME & PUBLISH MEDIA KIT TAB -->
+        <section class="tab-panel active" id="tab-home">
+          <div class="hero-banner-card">
+            <img src="/assets/hero-banner.jpg" class="hero-banner-img" alt="خلفية منصة إنجاز AI" />
+            <div class="hero-banner-overlay">
+              <span class="badge">منصة ويب SaaS متكاملة</span>
+              <h1>منصة إنجاز AI — أنجز موقعك، متجرك، وصورك بالذكاء الاصطناعي</h1>
+              <p>اكتب ما تريد بالعربية أو بالصوت، وسيخطط الوكيل الذكي وينفذ وينشر موقعك أو متجرك على رابط عام حقيقي.</p>
+              <div class="row-actions">
+                <button type="button" class="btn btn-primary" data-jump-tab="workspace">✨ ابدأ مهمة ذكاء اصطناعي</button>
+                <button type="button" class="btn btn-outline" data-jump-tab="images">🎨 استوديو الصور (Nano Banana 2.1)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>🖼️ صور المنصة الجاهزة للنشر والتسويق</h2>
+              <span class="badge">جاهزة للتحميل والنشر</span>
+            </div>
+            <div class="cards-grid">
+              <div class="item-card">
+                <img src="/assets/hero-banner.jpg" class="gallery-img" alt="بانر المنصة الرئيسي" />
+                <strong>بانر الترويج الرئيسي (16:9)</strong>
+                <span class="credit-label">مناسب لصفحات الهبوط وإعلانات الويب والسوشيال ميديا</span>
+                <a href="/assets/hero-banner.jpg" download="enjaz-hero-banner.jpg" class="btn btn-primary">تحميل الصورة</a>
+              </div>
+              <div class="item-card">
+                <img src="/assets/web-showcase.jpg" class="gallery-img" alt="استعراض لوحة المنصة" />
+                <strong>صورة استعراض المنصة (16:9)</strong>
+                <span class="credit-label">مناسبة لمتاجر الإطلاق وعرض مميزات لوحة التحكم</span>
+                <a href="/assets/web-showcase.jpg" download="enjaz-web-showcase.jpg" class="btn btn-primary">تحميل الصورة</a>
+              </div>
+              <div class="item-card">
+                <img src="/assets/brand-logo.jpg" class="gallery-img" alt="شعار منصة إنجاز AI" />
+                <strong>شعار الهوية البصرية (1:1)</strong>
+                <span class="credit-label">مناسب للأفاتار، أيقونة الموقع، وصفحات الحسابات</span>
+                <a href="/assets/brand-logo.jpg" download="enjaz-brand-logo.jpg" class="btn btn-primary">تحميل الصورة</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- WORKSPACE TAB -->
+        <section class="tab-panel" id="tab-workspace">
+          <div class="hero-card">
+            <h1>✨ أنجز أي مهمة بالذكاء الاصطناعي</h1>
+            <p>اكتب طلبك بحرية — يحدد الوكيل الذكي الأدوات تلقائياً ويخطط وينفذ ويراجع ويسلّم النتيجة كاملة.</p>
+
+            <div class="chips" id="prompt-chips">
+              <button type="button" class="chip" data-prompt="أنشئ لي موقع شركة تقنية حديث مع صفحة رئيسية وخدمات وأسئلة شائعة وتوافق SEO كامل">أنشئ لي موقع شركة</button>
+              <button type="button" class="chip" data-prompt="أنشئ لي متجر إلكتروني لبيع القهوة المختصة مع تصنيفات ومنتجات وسلة تسوق تفاعلية">أنشئ لي متجر إلكتروني</button>
+              <button type="button" class="chip" data-prompt="اكتب مقالاً احترافياً متوافقاً مع SEO حول التسويق بالذكاء الاصطناعي مع عناوين فرعية وFAQ">اكتب مقالاً</button>
+              <button type="button" class="chip" data-prompt="برمج لي أداة حاسبة أرباح المتاجر الإلكترونية بلغة JavaScript نظيفة وقابلة لإعادة الاستخدام">برمج لي أداة</button>
+            </div>
+
+            <form id="agent-form" class="agent-form">
+              <label class="sr-only" for="prompt-input">اكتب طلبك</label>
+              <textarea id="prompt-input" rows="4" placeholder="مثال: أنشئ لي موقع شركة استشارات هندسية متكامل مع SEO ورابط نشر مباشر..."></textarea>
+              <div class="voice-status hidden" id="voice-status" aria-live="polite"></div>
+              <div class="agent-actions">
+                <div class="voice-controls">
+                  <button
+                    type="button"
+                    class="btn btn-voice"
+                    id="voice-input-btn"
+                    aria-pressed="false"
+                    aria-label="إدخال صوتي بالمايكروفون"
+                  >🎙️ إدخال صوتي</button>
+                  <label class="sr-only" for="voice-lang-select">لغة الإدخال الصوتي</label>
+                  <select id="voice-lang-select" class="voice-lang-select" aria-label="لغة الإدخال الصوتي">
+                    <option value="ar-SA" selected>العربية (ar-SA)</option>
+                    <option value="ar-EG">العربية - مصر (ar-EG)</option>
+                    <option value="en-US">English (en-US)</option>
+                  </select>
+                  <span class="cost-hint" id="cost-hint">التكلفة التقديرية: 5 Credits</span>
+                </div>
+                <button type="submit" class="btn btn-primary" id="run-agent-btn">تنفيذ المهمة بالذكاء الاصطناعي</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel hidden" id="pipeline-panel">
+            <div class="panel-header">
+              <h2>مسار تنفيذ الوكيل الذكي</h2>
+              <span class="badge" id="result-category-badge">—</span>
+            </div>
+            <div class="tools-row" id="selected-tools-row"></div>
+            <div class="stages-grid" id="stages-grid"></div>
+          </div>
+
+          <div class="panel hidden" id="result-panel">
+            <div class="panel-header">
+              <h2>النتيجة النهائية</h2>
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline hidden" id="copy-deliverable-btn">نسخ النص</button>
+                <button type="button" class="btn btn-primary hidden" id="publish-site-btn">🚀 نشر الموقع الآن</button>
+              </div>
+            </div>
+            <p class="summary-text" id="result-summary"></p>
+
+            <div class="published-banner hidden" id="published-banner">
+              <div>
+                <strong>تم نشر الموقع بنجاح!</strong>
+                <div class="pub-links">
+                  <span>الرابط العام:</span>
+                  <a id="published-public-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-outline" id="copy-pub-link-btn">نسخ الرابط</button>
+                <a class="btn btn-primary" id="open-local-site-btn" href="#" target="_blank" rel="noopener noreferrer">فتح الموقع</a>
+              </div>
+            </div>
+
+            <div class="preview-wrapper hidden" id="preview-wrapper">
+              <div class="preview-toolbar">
+                <span>معاينة الموقع المباشرة (Sandbox)</span>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-small active" id="preview-desktop-btn">سطح المكتب</button>
+                  <button type="button" class="btn btn-small" id="preview-mobile-btn">الجوال</button>
+                </div>
+              </div>
+              <iframe id="site-preview-frame" title="معاينة الموقع" sandbox="allow-scripts"></iframe>
+            </div>
+
+            <pre class="deliverable-box" id="deliverable-box"></pre>
+          </div>
+        </section>
+
+        <!-- IMAGES TAB -->
+        <section class="tab-panel" id="tab-images">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>🎨 إنشاء وتعديل الصور (Gemini Nano Banana 2.1)</h2>
+              <span class="badge">10 Credits لكل صورة</span>
+            </div>
+            <form id="image-studio-form" class="agent-form">
+              <div class="row-actions" style="margin-bottom: 12px;">
+                <select id="image-op-select" class="voice-lang-select" aria-label="نوع العملية">
+                  <option value="GENERATE" selected>إنشاء صورة جديدة من النص</option>
+                  <option value="EDIT">تعديل صورة بنص إرشادي</option>
+                  <option value="REMOVE_BG">إزالة الخلفية</option>
+                  <option value="ENHANCE">تحسين الجودة والإضاءة</option>
+                </select>
+                <select id="image-aspect-select" class="voice-lang-select" aria-label="أبعاد الصورة">
+                  <option value="1:1" selected>1:1 مربع</option>
+                  <option value="16:9">16:9 عريض</option>
+                  <option value="3:4">3:4 طولي</option>
+                  <option value="4:3">4:3 كلاسيكي</option>
+                </select>
+              </div>
+
+              <div class="image-upload-row hidden" id="image-upload-row">
+                <label class="btn btn-outline" for="image-file-input">📁 اختيار صورة للتعديل</label>
+                <input id="image-file-input" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+                <span class="cost-hint" id="image-file-name">لم يتم اختيار صورة بعد</span>
+                <button type="button" class="btn btn-danger hidden" id="clear-input-image-btn">إزالة</button>
+              </div>
+
+              <img id="input-image-preview" class="image-preview hidden" alt="معاينة الصورة المدخلة" />
+
+              <label class="sr-only" for="image-prompt-input">وصف الصورة أو التعديل</label>
+              <textarea id="image-prompt-input" rows="3" placeholder="مثال: صمم شعاراً عصرياً لشركة تقنية بألوان زرقاء وذهبية، أو صف التعديل المطلوب على الصورة..."></textarea>
+
+              <div class="agent-actions">
+                <span class="cost-hint">النموذج: gemini-nano-banana-2.1</span>
+                <button type="submit" class="btn btn-primary" id="run-image-btn">إنشاء الصورة الآن</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2>معرض الصور المولّدة والمعدّلة</h2>
+            <div class="cards-grid" id="images-gallery"></div>
+          </div>
+        </section>
+
+        <!-- STORES TAB -->
+        <section class="tab-panel" id="tab-stores">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>🛒 إنشاء وإدارة المتاجر الإلكترونية</h2>
+              <button type="button" class="btn btn-outline" id="refresh-stores-btn">تحديث المتاجر</button>
+            </div>
+            <form id="create-store-form" class="inline-form">
+              <input id="store-name-input" type="text" placeholder="اسم المتجر الجديد (مثلاً: متجر النخبة)" required />
+              <select id="store-currency-select" class="voice-lang-select">
+                <option value="SAR">SAR</option>
+                <option value="USD">USD</option>
+                <option value="AED">AED</option>
+              </select>
+              <button type="submit" class="btn btn-primary">إنشاء متجر</button>
+            </form>
+            <div class="cards-grid" id="stores-list"></div>
+          </div>
+
+          <div class="panel hidden" id="store-detail-panel">
+            <div class="panel-header">
+              <h2 id="selected-store-title">المنتجات والطلبات</h2>
+              <span class="badge" id="selected-store-slug">—</span>
+            </div>
+            <form id="add-product-form" class="inline-form">
+              <input id="prod-name-input" type="text" placeholder="اسم المنتج" required />
+              <input id="prod-cat-input" type="text" placeholder="التصنيف" />
+              <input id="prod-price-input" type="number" step="0.01" min="0" placeholder="السعر" required />
+              <button type="submit" class="btn btn-primary">إضافة منتج</button>
+            </form>
+            <div class="cards-grid" id="store-products-list"></div>
+
+            <div class="cart-box">
+              <h3>سلة المشتريات والطلب التجريبي</h3>
+              <div id="store-cart-items" class="credit-label">السلة فارغة</div>
+              <form id="checkout-order-form" class="inline-form" style="margin-top: 10px;">
+                <input id="order-cust-name" type="text" placeholder="اسم العميل" required />
+                <input id="order-cust-email" type="email" placeholder="بريد العميل" required />
+                <select id="order-pay-method" class="voice-lang-select">
+                  <option value="STRIPE">الدفع الإلكتروني (Stripe)</option>
+                  <option value="COD">الدفع عند الاستلام</option>
+                </select>
+                <button type="submit" class="btn btn-primary">إرسال الطلب</button>
+              </form>
+            </div>
+            <div class="ledger-list" id="store-orders-list" style="margin-top: 14px;"></div>
+          </div>
+        </section>
+
+        <!-- FILES TAB -->
+        <section class="tab-panel" id="tab-files">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>📄 رفع وتحليل الملفات (PDF / CSV / TXT / Code / Images)</h2>
+              <span class="badge">8 Credits</span>
+            </div>
+            <form id="file-analyze-form" class="agent-form">
+              <div class="image-upload-row">
+                <label class="btn btn-outline" for="doc-file-input">📎 اختيار ملف للتحليل</label>
+                <input id="doc-file-input" type="file" accept=".txt,.csv,.json,.md,.js,.ts,.py,.html,.css,.pdf,image/*" class="sr-only" />
+                <span class="cost-hint" id="doc-file-name">لم يتم اختيار ملف بعد</span>
+              </div>
+              <textarea id="doc-question-input" rows="2" placeholder="سؤال أو تركيز محدد (اختياري): مثلاً استخرج الأرقام المالية أو راجع الأخطاء البرمجية"></textarea>
+              <div class="agent-actions">
+                <span class="cost-hint">يدعم المستندات النصية، الجداول، الأكواد، PDF، والصور</span>
+                <button type="submit" class="btn btn-primary" id="run-file-btn">تحليل الملف الآن</button>
+              </div>
+            </form>
+            <pre class="deliverable-box hidden" id="file-analysis-output" style="margin-top: 14px;"></pre>
+          </div>
+        </section>
+
+        <!-- SITES TAB -->
+        <section class="tab-panel" id="tab-sites">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>المواقع المنشورة</h2>
+              <button type="button" class="btn btn-outline" id="refresh-sites-btn">تحديث القائمة</button>
+            </div>
+            <div class="cards-grid" id="sites-list"></div>
+          </div>
+        </section>
+
+        <!-- DOMAINS TAB -->
+        <section class="tab-panel" id="tab-domains">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>🌍 البحث عن الدومينات وربطها (DNS & SSL)</h2>
+              <button type="button" class="btn btn-outline" id="refresh-domains-btn">تحديث</button>
+            </div>
+            <form id="domain-form" class="inline-form">
+              <input id="domain-name-input" type="text" placeholder="مثال: mycompany.com" required />
+              <input id="domain-site-slug" type="text" placeholder="slug الموقع (اختياري)" />
+              <button type="button" class="btn btn-outline" id="check-domain-btn">فحص التوفر</button>
+              <button type="submit" class="btn btn-primary">ربط الدومين</button>
+            </form>
+            <div class="credit-label hidden" id="domain-check-result" style="margin-bottom: 12px;"></div>
+            <div class="cards-grid" id="domains-list"></div>
+          </div>
+        </section>
+
+        <!-- BILLING TAB -->
+        <section class="tab-panel" id="tab-billing">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>حالة الاشتراك والرصيد</h2>
+              <button type="button" class="btn btn-outline" id="verify-webhook-btn">تحقق من تفعيل Stripe</button>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <div class="stat-title">الرصيد المتاح</div>
+                <div class="stat-num" id="billing-balance">—</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-title">الرصيد المستهلك</div>
+                <div class="stat-num" id="billing-used">—</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-title">الخطة الحالية</div>
+                <div class="stat-num" id="billing-plan">—</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-title">حالة الاشتراك</div>
+                <div class="stat-num" id="billing-status">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>خطط الاشتراك</h2>
+            <div class="cards-grid" id="plans-grid"></div>
+          </div>
+
+          <div class="panel">
+            <h2>سجل حركات الرصيد (Credit Ledger)</h2>
+            <div class="ledger-list" id="ledger-list"></div>
+          </div>
+        </section>
+
+        <!-- ADMIN TAB -->
+        <section class="tab-panel" id="tab-admin">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>إدارة المستخدمين والأرصدة (Admin RBAC)</h2>
+              <button type="button" class="btn btn-outline" id="refresh-admin-btn">تحديث المستخدمين</button>
+            </div>
+            <div class="cards-grid" id="admin-users-list"></div>
+          </div>
+          <div class="panel">
+            <h2>تعديل أسعار ورصيد الخطط</h2>
+            <div class="cards-grid" id="admin-plans-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="auth-modal-title">تسجيل الدخول إلى إنجاز AI</h2>
+        <button type="button" class="icon-btn" id="close-auth-modal" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="btn btn-small active" id="mode-login-btn">دخول</button>
+        <button type="button" class="btn btn-small" id="mode-register-btn">حساب جديد</button>
+      </div>
+      <form id="auth-form" class="auth-form">
+        <div class="field hidden" id="name-field">
+          <label for="auth-name">الاسم</label>
+          <input id="auth-name" type="text" placeholder="أحمد محمد" />
+        </div>
+        <div class="field">
+          <label for="auth-email">البريد الإلكتروني</label>
+          <input id="auth-email" type="email" required placeholder="name@example.com" />
+        </div>
+        <div class="field">
+          <label for="auth-password">كلمة المرور (8 أحرف على الأقل)</label>
+          <input id="auth-password" type="password" required minlength="8" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width" id="auth-submit-btn">تسجيل الدخول</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

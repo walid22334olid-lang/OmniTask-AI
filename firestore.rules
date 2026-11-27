@@ -1,0 +1,617 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 3 && slug.size() <= 80 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true &&
+         'email' in request.auth.token && request.auth.token.email == 'waalidaahmd@gmail.com')
+      );
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 100)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.planId in ['free', 'starter', 'pro', 'business'] &&
+             data.creditsBalance is int && data.creditsBalance >= 0 && data.creditsBalance <= 10000000 &&
+             data.creditsUsed is int && data.creditsUsed >= 0 && data.creditsUsed <= 10000000 &&
+             data.role in ['user', 'admin'] &&
+             (!('subscriptionStatus' in data) || data.subscriptionStatus in ['FREE', 'PENDING_WEBHOOK', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'CANCELED', 'UNPAID']) &&
+             (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 128)) &&
+             (!('stripeSubscriptionId' in data) || (data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 128)) &&
+             (!('lastWebhookEventId' in data) || (data.lastWebhookEventId is string && data.lastWebhookEventId.size() <= 128)) &&
+             (!('subscriptionPeriodEndEpochSec' in data) || (data.subscriptionPeriodEndEpochSec is int && data.subscriptionPeriodEndEpochSec >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgentTask(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+             data.detectedTool in ['WEBSITE', 'STORE', 'IMAGE', 'WRITING', 'CODING', 'FILE_ANALYSIS', 'SEO', 'RESEARCH', 'GENERAL'] &&
+             data.status in ['PLANNING', 'EXECUTING', 'REVIEWING', 'TESTING', 'COMPLETED', 'FAILED'] &&
+             data.currentStage is int && data.currentStage >= 0 && data.currentStage <= 7 &&
+             (!('stageLogs' in data) || (data.stageLogs is list && data.stageLogs.size() <= 10 && (data.stageLogs.size() == 0 || data.stageLogs[0] is string))) &&
+             data.planSummary is string && data.planSummary.size() <= 4000 &&
+             data.resultSummary is string && data.resultSummary.size() <= 4000 &&
+             data.resultContent is string && data.resultContent.size() <= 120000 &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 2000)) &&
+             data.creditsCost is int && data.creditsCost >= 0 && data.creditsCost <= 1000 &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProjectItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.type in ['WEBSITE', 'STORE', 'IMAGE', 'WRITING', 'CODING', 'FILE_ANALYSIS'] &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.status in ['ACTIVE', 'PUBLISHED', 'ARCHIVED'] &&
+             (!('linkedResourceId' in data) || (data.linkedResourceId is string && data.linkedResourceId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWebsiteProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             isValidSlug(data.slug) &&
+             data.tagline is string && data.tagline.size() <= 300 &&
+             data.htmlContent is string && data.htmlContent.size() >= 1 && data.htmlContent.size() <= 200000 &&
+             data.seoTitle is string && data.seoTitle.size() <= 160 &&
+             data.seoDescription is string && data.seoDescription.size() <= 400 &&
+             data.seoKeywords is string && data.seoKeywords.size() <= 400 &&
+             data.ogTitle is string && data.ogTitle.size() <= 160 &&
+             data.ogDescription is string && data.ogDescription.size() <= 400 &&
+             data.sitemapXml is string && data.sitemapXml.size() <= 20000 &&
+             data.robotsTxt is string && data.robotsTxt.size() <= 5000 &&
+             data.schemaJsonLd is string && data.schemaJsonLd.size() <= 20000 &&
+             data.faqContent is string && data.faqContent.size() <= 20000 &&
+             data.status in ['DRAFT', 'PUBLISHED', 'UNPUBLISHED'] &&
+             data.publicUrl is string && data.publicUrl.size() <= 300 &&
+             data.version is int && data.version >= 1 && data.version <= 10000 &&
+             (!('publishedAt' in data) || (data.publishedAt is timestamp && data.publishedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublishedSite(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.websiteId is string && data.websiteId.size() >= 1 && data.websiteId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             isValidSlug(data.slug) &&
+             data.htmlContent is string && data.htmlContent.size() >= 1 && data.htmlContent.size() <= 200000 &&
+             data.seoTitle is string && data.seoTitle.size() <= 160 &&
+             data.seoDescription is string && data.seoDescription.size() <= 400 &&
+             data.publicUrl is string && data.publicUrl.size() >= 1 && data.publicUrl.size() <= 300 &&
+             data.live is bool &&
+             data.version is int && data.version >= 1 && data.version <= 10000 &&
+             data.publishedAt is timestamp && data.publishedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreProject(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             isValidSlug(data.slug) &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 12 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.paymentGateway in ['STRIPE', 'MOYASAR', 'HYPERPAY', 'COD', 'UNCONFIGURED'] &&
+             data.paymentWebhookConfigured is bool &&
+             data.status in ['ACTIVE', 'PAUSED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreProduct(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.storeId is string && data.storeId.size() >= 1 && data.storeId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.description is string && data.description.size() <= 1000 &&
+             (data.price is int || data.price is float) && data.price >= 0 && data.price <= 1000000 &&
+             data.stock is int && data.stock >= 0 && data.stock <= 1000000 &&
+             data.sku is string && data.sku.size() <= 64 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.storeId is string && data.storeId.size() >= 1 && data.storeId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerEmail is string && data.customerEmail.size() <= 120 &&
+             data.customerPhone is string && data.customerPhone.size() <= 40 &&
+             (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 10000000 &&
+             data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 2000 &&
+             data.paymentStatus in ['PENDING_VERIFICATION', 'VERIFIED', 'COD_PENDING', 'FAILED'] &&
+             data.orderStatus in ['NEW', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'] &&
+             data.paymentReference is string && data.paymentReference.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGeneratedImage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 1000 &&
+             data.operationType in ['GENERATE', 'EDIT', 'REMOVE_BG', 'ENHANCE'] &&
+             data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 16 &&
+             data.localFilePath is string && data.localFilePath.size() <= 500 &&
+             data.status in ['SUCCESS', 'FAILED'] &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnalyzedFile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255 &&
+             data.fileType is string && data.fileType.size() >= 1 && data.fileType.size() <= 60 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 100000000 &&
+             data.analysisSummary is string && data.analysisSummary.size() <= 4000 &&
+             data.extractedInsights is string && data.extractedInsights.size() <= 80000 &&
+             data.status in ['COMPLETED', 'FAILED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDomainRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.domainName is string && data.domainName.size() >= 3 && data.domainName.size() <= 120 &&
+             data.availabilityStatus in ['AVAILABLE', 'REGISTERED', 'DNS_ACTIVE', 'UNKNOWN', 'ERROR'] &&
+             data.dnsVerified is bool &&
+             data.sslStatus in ['NONE', 'PENDING_DNS', 'ACTIVE_HTTPS'] &&
+             (!('linkedWebsiteId' in data) || (data.linkedWebsiteId is string && data.linkedWebsiteId.size() <= 128)) &&
+             (!('linkedSlug' in data) || (data.linkedSlug is string && data.linkedSlug.size() <= 80)) &&
+             data.cnameTarget is string && data.cnameTarget.size() <= 150 &&
+             data.txtVerification is string && data.txtVerification.size() <= 150 &&
+             data.registrarStatus in ['API_NOT_CONNECTED', 'READY_FOR_REGISTRAR', 'REGISTERED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUsageLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.actionType is string && data.actionType.size() >= 1 && data.actionType.size() <= 60 &&
+             data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 60 &&
+             data.creditsDelta is int && data.creditsDelta >= -100000 && data.creditsDelta <= 100000 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCreditTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.delta is int && data.delta >= -1000000 && data.delta <= 1000000 &&
+             data.balanceAfter is int && data.balanceAfter >= 0 && data.balanceAfter <= 10000000 &&
+             data.operationType is string && data.operationType.size() >= 1 && data.operationType.size() <= 60 &&
+             data.reason is string && data.reason.size() <= 300 &&
+             (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 128)) &&
+             data.actorRole in ['USER', 'ADMIN', 'STRIPE_WEBHOOK', 'SYSTEM'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidBillingInvoice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.planId in ['free', 'starter', 'pro', 'business'] &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 80 &&
+             (data.amountUsd is int || data.amountUsd is float) && data.amountUsd >= 0 && data.amountUsd <= 100000 &&
+             data.paymentProvider in ['STRIPE', 'CUSTOM_GATEWAY'] &&
+             data.checkoutSessionId is string && data.checkoutSessionId.size() <= 200 &&
+             data.paymentStatus in ['PENDING_VERIFICATION', 'VERIFIED', 'FAILED', 'CANCELLED'] &&
+             data.webhookVerified is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlan(data) {
+      return data.code in ['free', 'starter', 'pro', 'business'] &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 60 &&
+             (data.priceMonthlyUsd is int || data.priceMonthlyUsd is float) && data.priceMonthlyUsd >= 0 && data.priceMonthlyUsd <= 100000 &&
+             data.monthlyCredits is int && data.monthlyCredits >= 0 && data.monthlyCredits <= 10000000 &&
+             data.features is list && data.features.size() <= 15 && (data.features.size() == 0 || data.features[0] is string) &&
+             data.popular is bool &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.platformDomain is string && data.platformDomain.size() >= 3 && data.platformDomain.size() <= 120 &&
+             data.defaultFreeCredits is int && data.defaultFreeCredits >= 0 && data.defaultFreeCredits <= 10000 &&
+             data.maintenanceMode is bool &&
+             data.stripeCheckoutBaseUrl is string && data.stripeCheckoutBaseUrl.size() <= 300 &&
+             data.paymentWebhookVerifyUrl is string && data.paymentWebhookVerifyUrl.size() <= 300 &&
+             data.domainRegistrarApiUrl is string && data.domainRegistrarApiUrl.size() <= 300 &&
+             (!('jwtAuthBackendUrl' in data) || (data.jwtAuthBackendUrl is string && data.jwtAuthBackendUrl.size() <= 300)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 150 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 2000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'planId', 'creditsBalance', 'creditsUsed', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'companyName', 'bio', 'photoUrl', 'planId', 'creditsBalance', 'creditsUsed', 'role', 'subscriptionStatus', 'stripeCustomerId', 'stripeSubscriptionId', 'lastWebhookEventId', 'subscriptionPeriodEndEpochSec', 'createdAt', 'updatedAt']) &&
+                       incoming().role == 'user' &&
+                       incoming().planId == 'free' &&
+                       incoming().creditsBalance == 100 &&
+                       incoming().creditsUsed == 0 &&
+                       (!('subscriptionStatus' in incoming()) || incoming().subscriptionStatus == 'FREE') &&
+                       (!('stripeCustomerId' in incoming()) || incoming().stripeCustomerId == '') &&
+                       (!('stripeSubscriptionId' in incoming()) || incoming().stripeSubscriptionId == '') &&
+                       (!('lastWebhookEventId' in incoming()) || incoming().lastWebhookEventId == '') &&
+                       (!('subscriptionPeriodEndEpochSec' in incoming()) || incoming().subscriptionPeriodEndEpochSec == 0) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().planId == existing().planId && (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'bio', 'photoUrl', 'updatedAt']) ||
+                             (
+                               incoming().creditsBalance <= existing().creditsBalance &&
+                               incoming().creditsUsed >= existing().creditsUsed &&
+                               incoming().diff(existing()).affectedKeys().hasOnly(['creditsBalance', 'creditsUsed', 'updatedAt'])
+                             )
+                           )
+                         )
+                       );
+
+      allow delete: if isAdmin();
+
+      // User Subcollections
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(taskId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'prompt', 'detectedTool', 'status', 'currentStage', 'planSummary', 'resultSummary', 'resultContent', 'creditsCost', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'prompt', 'detectedTool', 'status', 'currentStage', 'stageLogs', 'planSummary', 'resultSummary', 'resultContent', 'errorMessage', 'creditsCost', 'projectId', 'createdAt', 'updatedAt']) &&
+                         isValidAgentTask(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(taskId) &&
+                         isValidAgentTask(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             existing().status != 'COMPLETED' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['detectedTool', 'status', 'currentStage', 'stageLogs', 'planSummary', 'resultSummary', 'resultContent', 'errorMessage', 'creditsCost', 'projectId', 'updatedAt'])
+                           )
+                         );
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(taskId);
+      }
+
+      match /projects/{projectId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(projectId);
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'type', 'description', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'type', 'description', 'status', 'linkedResourceId', 'createdAt', 'updatedAt']) &&
+                         isValidProjectItem(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) &&
+                         isValidId(projectId) &&
+                         isValidProjectItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'status', 'linkedResourceId', 'updatedAt']);
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(projectId);
+      }
+
+      match /websites/{websiteId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(websiteId);
+        allow create: if isOwner(userId) &&
+                         isValidId(websiteId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'slug', 'tagline', 'htmlContent', 'seoTitle', 'seoDescription', 'seoKeywords', 'ogTitle', 'ogDescription', 'sitemapXml', 'robotsTxt', 'schemaJsonLd', 'faqContent', 'status', 'publicUrl', 'version', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'name', 'slug', 'tagline', 'htmlContent', 'seoTitle', 'seoDescription', 'seoKeywords', 'ogTitle', 'ogDescription', 'sitemapXml', 'robotsTxt', 'schemaJsonLd', 'faqContent', 'status', 'publicUrl', 'version', 'publishedAt', 'createdAt', 'updatedAt']) &&
+                         isValidWebsiteProject(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) &&
+                         isValidId(websiteId) &&
+                         isValidWebsiteProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'tagline', 'htmlContent', 'seoTitle', 'seoDescription', 'seoKeywords', 'ogTitle', 'ogDescription', 'sitemapXml', 'robotsTxt', 'schemaJsonLd', 'faqContent', 'status', 'publicUrl', 'version', 'publishedAt', 'updatedAt']);
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(websiteId);
+      }
+
+      match /stores/{storeId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(storeId);
+        allow create: if isOwner(userId) &&
+                         isValidId(storeId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'slug', 'currency', 'description', 'paymentGateway', 'paymentWebhookConfigured', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'slug', 'currency', 'description', 'paymentGateway', 'paymentWebhookConfigured', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidStoreProject(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) &&
+                         isValidId(storeId) &&
+                         isValidStoreProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'currency', 'description', 'paymentGateway', 'paymentWebhookConfigured', 'status', 'updatedAt']);
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(storeId);
+
+        match /products/{productId} {
+          allow list: if isOwner(userId) || isAdmin();
+          allow get: if (isOwner(userId) || isAdmin()) && isValidId(productId);
+          allow create: if isOwner(userId) &&
+                           isValidId(productId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().storeId == storeId &&
+                           exists(/databases/$(database)/documents/users/$(userId)/stores/$(storeId)) &&
+                           incoming().keys().hasAll(['userId', 'storeId', 'name', 'category', 'description', 'price', 'stock', 'sku', 'active', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'storeId', 'name', 'category', 'description', 'price', 'stock', 'sku', 'active', 'createdAt', 'updatedAt']) &&
+                           isValidStoreProduct(incoming());
+          allow update: if (isOwner(userId) || isAdmin()) &&
+                           isValidId(productId) &&
+                           isValidStoreProduct(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().storeId == existing().storeId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'price', 'stock', 'sku', 'active', 'updatedAt']);
+          allow delete: if (isOwner(userId) || isAdmin()) && isValidId(productId);
+        }
+
+        match /orders/{orderId} {
+          allow list: if isOwner(userId) || isAdmin();
+          allow get: if (isOwner(userId) || isAdmin()) && isValidId(orderId);
+          allow create: if isOwner(userId) &&
+                           isValidId(orderId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().storeId == storeId &&
+                           exists(/databases/$(database)/documents/users/$(userId)/stores/$(storeId)) &&
+                           incoming().keys().hasAll(['userId', 'storeId', 'customerName', 'customerEmail', 'customerPhone', 'totalAmount', 'itemsSummary', 'paymentStatus', 'orderStatus', 'paymentReference', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'storeId', 'customerName', 'customerEmail', 'customerPhone', 'totalAmount', 'itemsSummary', 'paymentStatus', 'orderStatus', 'paymentReference', 'createdAt', 'updatedAt']) &&
+                           incoming().paymentStatus in ['PENDING_VERIFICATION', 'COD_PENDING'] &&
+                           isValidStoreOrder(incoming());
+          allow update: if (isOwner(userId) || isAdmin()) &&
+                           isValidId(orderId) &&
+                           isValidStoreOrder(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().storeId == existing().storeId &&
+                           incoming().createdAt == existing().createdAt && (
+                             isAdmin() ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'paymentReference', 'updatedAt'])
+                           );
+          allow delete: if (isOwner(userId) || isAdmin()) && isValidId(orderId);
+        }
+      }
+
+      match /images/{imageId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(imageId);
+        allow create: if isOwner(userId) &&
+                         isValidId(imageId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'prompt', 'operationType', 'aspectRatio', 'localFilePath', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'prompt', 'operationType', 'aspectRatio', 'localFilePath', 'status', 'errorMessage', 'createdAt', 'updatedAt']) &&
+                         isValidGeneratedImage(incoming());
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(imageId);
+      }
+
+      match /files/{fileId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(fileId);
+        allow create: if isOwner(userId) &&
+                         isValidId(fileId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'fileName', 'fileType', 'fileSizeBytes', 'analysisSummary', 'extractedInsights', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fileName', 'fileType', 'fileSizeBytes', 'analysisSummary', 'extractedInsights', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidAnalyzedFile(incoming());
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(fileId);
+      }
+
+      match /domains/{domainId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(domainId);
+        allow create: if isOwner(userId) &&
+                         isValidId(domainId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'domainName', 'availabilityStatus', 'dnsVerified', 'sslStatus', 'cnameTarget', 'txtVerification', 'registrarStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'domainName', 'availabilityStatus', 'dnsVerified', 'sslStatus', 'linkedWebsiteId', 'linkedSlug', 'cnameTarget', 'txtVerification', 'registrarStatus', 'createdAt', 'updatedAt']) &&
+                         isValidDomainRecord(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) &&
+                         isValidId(domainId) &&
+                         isValidDomainRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['availabilityStatus', 'dnsVerified', 'sslStatus', 'linkedWebsiteId', 'linkedSlug', 'registrarStatus', 'updatedAt']);
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(domainId);
+      }
+
+      match /usage_logs/{logId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(logId);
+        allow create: if (isOwner(userId) || isAdmin()) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'actionType', 'modelUsed', 'creditsDelta', 'description', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'actionType', 'modelUsed', 'creditsDelta', 'description', 'createdAt']) &&
+                         isValidUsageLog(incoming());
+      }
+
+      match /credit_transactions/{txId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(txId);
+        allow create: if isSignedIn() &&
+                         isValidId(txId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'delta', 'balanceAfter', 'operationType', 'reason', 'actorRole', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'delta', 'balanceAfter', 'operationType', 'reason', 'referenceId', 'actorRole', 'createdAt']) &&
+                         isValidCreditTransaction(incoming()) && (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             incoming().delta <= 0 &&
+                             incoming().actorRole == 'USER'
+                           )
+                         );
+      }
+
+      match /invoices/{invoiceId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(invoiceId);
+        allow create: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'planId', 'planName', 'amountUsd', 'paymentProvider', 'checkoutSessionId', 'paymentStatus', 'webhookVerified', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'planId', 'planName', 'amountUsd', 'paymentProvider', 'checkoutSessionId', 'paymentStatus', 'webhookVerified', 'createdAt', 'updatedAt']) &&
+                         incoming().paymentStatus == 'PENDING_VERIFICATION' &&
+                         incoming().webhookVerified == false &&
+                         isValidBillingInvoice(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(invoiceId) &&
+                         isValidBillingInvoice(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           isAdmin() ||
+                           (
+                             isOwner(userId) &&
+                             existing().paymentStatus == 'PENDING_VERIFICATION' &&
+                             incoming().paymentStatus == 'CANCELLED' &&
+                             incoming().webhookVerified == false &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt'])
+                           )
+                         );
+      }
+    }
+
+    // --- PUBLIC PUBLISHED SITES ---
+    match /published_sites/{slug} {
+      allow get: if isSignedIn() && isValidSlug(slug) && (existing().live == true || existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().slug == slug &&
+                       incoming().keys().hasAll(['ownerId', 'websiteId', 'name', 'slug', 'htmlContent', 'seoTitle', 'seoDescription', 'publicUrl', 'live', 'version', 'publishedAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'websiteId', 'name', 'slug', 'htmlContent', 'seoTitle', 'seoDescription', 'publicUrl', 'live', 'version', 'publishedAt', 'updatedAt']) &&
+                       isValidPublishedSite(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid)/websites/$(incoming().websiteId));
+
+      allow update: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       isValidPublishedSite(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().websiteId == existing().websiteId &&
+                       incoming().slug == existing().slug &&
+                       (existing().ownerId == request.auth.uid || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'htmlContent', 'seoTitle', 'seoDescription', 'publicUrl', 'live', 'version', 'publishedAt', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidSlug(slug) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- SAAS PLANS & PLATFORM CONFIG ---
+    match /plans/{planId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(planId) && isValidPlan(incoming());
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    match /platform_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(configId) && isValidPlatformConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // --- SUPPORT TICKETS ---
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidSupportTicket(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // --- ADMINS DIRECTORY ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

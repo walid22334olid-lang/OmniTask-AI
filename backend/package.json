@@ -1,0 +1,17 @@
+{
+  "name": "enjaz-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Backend Auth (Argon2id + JWT), RBAC, Credit Management, and Stripe Webhook Subscription Gate for Enjaz AI",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/backend.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

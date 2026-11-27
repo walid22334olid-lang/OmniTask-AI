@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-omnitask-fa27e2bb-dd4e-4676-9635-b2bad9eea750</string>
+    <string name="recaptcha_site_key" translatable="false">6Ldj5DMuAAAAAGbnT3rXKv425kokVTqlqdfq3kzM</string>
+</resources>
